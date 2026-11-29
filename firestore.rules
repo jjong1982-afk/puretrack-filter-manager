@@ -1,0 +1,239 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isVerifiedUser() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidCycleMonths(val) {
+      return val is int && val >= 1 && val <= 36;
+    }
+
+    function isValidStockCount(val) {
+      return val is int && val >= 0 && val <= 9999;
+    }
+
+    // Validation Blueprint: Purifier
+    function isValidPurifier(data) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'locationNote', 'isActive',
+        'stage1CycleMonths', 'stage1LastReplacedAt',
+        'stage2CycleMonths', 'stage2LastReplacedAt',
+        'stage3CycleMonths', 'stage3LastReplacedAt',
+        'stage4CycleMonths', 'stage4LastReplacedAt',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'name', 'locationNote', 'isActive',
+        'stage1CycleMonths', 'stage1LastReplacedAt',
+        'stage2CycleMonths', 'stage2LastReplacedAt',
+        'stage3CycleMonths', 'stage3LastReplacedAt',
+        'stage4CycleMonths', 'stage4LastReplacedAt',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+      && data.locationNote is string && data.locationNote.size() <= 120
+      && data.isActive is bool
+      && isValidCycleMonths(data.stage1CycleMonths)
+      && isValidIsoDate(data.stage1LastReplacedAt)
+      && isValidCycleMonths(data.stage2CycleMonths)
+      && isValidIsoDate(data.stage2LastReplacedAt)
+      && isValidCycleMonths(data.stage3CycleMonths)
+      && isValidIsoDate(data.stage3LastReplacedAt)
+      && isValidCycleMonths(data.stage4CycleMonths)
+      && isValidIsoDate(data.stage4LastReplacedAt)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: ReplacementLog
+    function isValidReplacementLog(data) {
+      return data.keys().hasAll([
+        'ownerId', 'purifierId', 'purifierName', 'stage',
+        'replacedAt', 'deductedInventory', 'note',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'purifierId', 'purifierName', 'stage',
+        'replacedAt', 'deductedInventory', 'note',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && isValidId(data.purifierId)
+      && data.purifierName is string && data.purifierName.size() >= 1 && data.purifierName.size() <= 60
+      && data.stage is int && data.stage >= 1 && data.stage <= 4
+      && isValidIsoDate(data.replacedAt)
+      && data.deductedInventory is bool
+      && data.note is string && data.note.size() <= 200
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: UserSettings
+    function isValidUserSettings(data) {
+      return data.keys().hasAll([
+        'ownerId', 'stockStage1', 'stockStage2', 'stockStage3', 'stockStage4',
+        'alertLeadDays', 'browserNotifyEnabled', 'defaultHorizonMonths',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'ownerId', 'stockStage1', 'stockStage2', 'stockStage3', 'stockStage4',
+        'alertLeadDays', 'browserNotifyEnabled', 'defaultHorizonMonths',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && isValidStockCount(data.stockStage1)
+      && isValidStockCount(data.stockStage2)
+      && isValidStockCount(data.stockStage3)
+      && isValidStockCount(data.stockStage4)
+      && data.alertLeadDays is int && data.alertLeadDays >= 1 && data.alertLeadDays <= 90
+      && data.browserNotifyEnabled is bool
+      && data.defaultHorizonMonths is int && data.defaultHorizonMonths >= 1 && data.defaultHorizonMonths <= 36
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Collection: purifiers
+    match /purifiers/{purifierId} {
+      allow get: if isVerifiedUser()
+        && isValidId(purifierId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(purifierId)
+        && isValidPurifier(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(purifierId)
+        && isValidPurifier(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'stage1LastReplacedAt', 'stage2LastReplacedAt',
+            'stage3LastReplacedAt', 'stage4LastReplacedAt', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'locationNote', 'isActive',
+            'stage1CycleMonths', 'stage1LastReplacedAt',
+            'stage2CycleMonths', 'stage2LastReplacedAt',
+            'stage3CycleMonths', 'stage3LastReplacedAt',
+            'stage4CycleMonths', 'stage4LastReplacedAt', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(purifierId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // Collection: replacementLogs
+    match /replacementLogs/{logId} {
+      allow get: if isVerifiedUser()
+        && isValidId(logId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidReplacementLog(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/purifiers/$(incoming().purifierId))
+        && get(/databases/$(database)/documents/purifiers/$(incoming().purifierId)).data.ownerId == request.auth.uid;
+
+      allow update: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidReplacementLog(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().purifierId == existing().purifierId
+        && incoming().purifierName == existing().purifierName
+        && incoming().deductedInventory == existing().deductedInventory
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'stage', 'replacedAt', 'note', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(logId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // Collection: userSettings
+    match /userSettings/{userId} {
+      allow get: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && (resource == null || existing().ownerId == request.auth.uid);
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserSettings(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserSettings(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'stockStage1', 'stockStage2', 'stockStage3', 'stockStage4', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'alertLeadDays', 'browserNotifyEnabled', 'defaultHorizonMonths', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'stockStage1', 'stockStage2', 'stockStage3', 'stockStage4',
+            'alertLeadDays', 'browserNotifyEnabled', 'defaultHorizonMonths', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,251 @@
+{
+  "entities": {
+    "Purifier": {
+      "title": "Purifier",
+      "description": "A water purifier unit at a specific store or residential location with 4-stage filter cycles and replacement dates.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the location or purifier (e.g. 고기싸롱, 방앗간)",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "locationNote": {
+          "type": "string",
+          "description": "Optional note about installation location or model",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the purifier is actively tracked"
+        },
+        "stage1CycleMonths": {
+          "type": "integer",
+          "description": "Replacement cycle in months for Stage 1 (default 3)"
+        },
+        "stage1LastReplacedAt": {
+          "type": "string",
+          "description": "Last replacement date for Stage 1 in YYYY-MM-DD",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "stage2CycleMonths": {
+          "type": "integer",
+          "description": "Replacement cycle in months for Stage 2 (default 6)"
+        },
+        "stage2LastReplacedAt": {
+          "type": "string",
+          "description": "Last replacement date for Stage 2 in YYYY-MM-DD",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "stage3CycleMonths": {
+          "type": "integer",
+          "description": "Replacement cycle in months for Stage 3 (default 12)"
+        },
+        "stage3LastReplacedAt": {
+          "type": "string",
+          "description": "Last replacement date for Stage 3 in YYYY-MM-DD",
+          "minLength": 10,
+            "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "stage4CycleMonths": {
+          "type": "integer",
+          "description": "Replacement cycle in months for Stage 4 (default 12)"
+        },
+        "stage4LastReplacedAt": {
+          "type": "string",
+          "description": "Last replacement date for Stage 4 in YYYY-MM-DD",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "locationNote",
+        "isActive",
+        "stage1CycleMonths",
+        "stage1LastReplacedAt",
+        "stage2CycleMonths",
+        "stage2LastReplacedAt",
+        "stage3CycleMonths",
+        "stage3LastReplacedAt",
+        "stage4CycleMonths",
+        "stage4LastReplacedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReplacementLog": {
+      "title": "ReplacementLog",
+      "description": "Historical log entry recording when a specific stage filter was replaced on a purifier.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "purifierId": {
+          "type": "string",
+          "description": "ID of the parent purifier document",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "purifierName": {
+          "type": "string",
+          "description": "Snapshot name of the purifier at log time",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "stage": {
+          "type": "integer",
+          "description": "Filter stage number (1, 2, 3, or 4)"
+        },
+        "replacedAt": {
+          "type": "string",
+          "description": "Date of replacement in YYYY-MM-DD",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "deductedInventory": {
+          "type": "boolean",
+          "description": "Whether 1 unit was deducted from user stock"
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional maintenance memo",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "ownerId",
+        "purifierId",
+        "purifierName",
+        "stage",
+        "replacedAt",
+        "deductedInventory",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Filter inventory counts per stage and notification/planner preferences for a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stockStage1": {
+          "type": "integer",
+          "description": "Current spare stock count for Stage 1 filters"
+        },
+        "stockStage2": {
+          "type": "integer",
+          "description": "Current spare stock count for Stage 2 filters"
+        },
+        "stockStage3": {
+          "type": "integer",
+          "description": "Current spare stock count for Stage 3 filters"
+        },
+        "stockStage4": {
+          "type": "integer",
+          "description": "Current spare stock count for Stage 4 filters"
+        },
+        "alertLeadDays": {
+          "type": "integer",
+          "description": "Days before due date to flag filter as approaching"
+        },
+        "browserNotifyEnabled": {
+          "type": "boolean",
+          "description": "Whether browser notification reminders are enabled"
+        },
+        "defaultHorizonMonths": {
+          "type": "integer",
+          "description": "Default procurement calculation horizon in months (10-12)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "ownerId",
+        "stockStage1",
+        "stockStage2",
+        "stockStage3",
+        "stockStage4",
+        "alertLeadDays",
+        "browserNotifyEnabled",
+        "defaultHorizonMonths",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/purifiers/{purifierId}": {
+      "schema": { "$ref": "#/entities/Purifier" },
+      "description": "Water purifier units owned and managed by authenticated users"
+    },
+    "/replacementLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ReplacementLog" },
+      "description": "Filter replacement history records linked to user purifiers"
+    },
+    "/userSettings/{userId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Per-user spare filter inventory and alert/calculator settings"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "퓨어트랙 - 정수기 필터 관리",
+  "description": "다지점 정수기(고기싸롱, 방앗간, 1201호, 203호, 원단양길 등)의 1~4단계 필터 교체 주기, 사용 경과 개월 수, 재고 및 10~12개월 구매 수량을 클라우드 동기화로 관리하는 웹앱",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

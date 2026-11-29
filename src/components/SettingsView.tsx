@@ -73,7 +73,7 @@ export function SettingsView({
         browserNotifyEnabled: true,
         defaultHorizonMonths: defaultHorizon,
       });
-      new Notification('퓨어트랙 알림 활성화 완료', {
+      new Notification('필터노트 알림 활성화 완료', {
         body: `교체 예정일 ${leadDays}일 전부터 임박 알림을 표시합니다.`,
       });
       setFeedback('브라우저 알림이 허용되었습니다.');
@@ -90,7 +90,7 @@ export function SettingsView({
       return;
     }
     const ics = generateIcsContent(statuses);
-    downloadTextFile(`puretrack-all-schedule-${todayIso}.ics`, ics, 'text/calendar;charset=utf-8');
+    downloadTextFile(`filternote-all-schedule-${todayIso}.ics`, ics, 'text/calendar;charset=utf-8');
     setFeedback(`활성 필터 ${statuses.length}건의 일정을 .ics 파일로 저장했습니다.`);
   };
 

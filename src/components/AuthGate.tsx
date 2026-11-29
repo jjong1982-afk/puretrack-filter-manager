@@ -30,7 +30,7 @@ export function AuthGate() {
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
           <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
             <Droplets className="w-5 h-5 text-sky-600" />
-            <span className="text-lg font-bold tracking-tight text-slate-900">퓨어트랙</span>
+            <span className="text-lg font-bold tracking-tight text-slate-900">필터노트</span>
           </div>
           <button
             type="button"
@@ -134,7 +134,7 @@ export function AuthGate() {
       </main>
 
       <footer className="py-4 px-6 border-t border-slate-200 bg-white text-center text-xs text-slate-500">
-        퓨어트랙 정수기 필터 관리 시스템
+        필터노트 (FilterNote) 정수기 필터 관리 시스템
       </footer>
     </div>
   );

@@ -233,7 +233,7 @@ function PureTrackApp() {
       Notification.permission === 'granted'
     ) {
       notifiedSessionRef.current = true;
-      new Notification('퓨어트랙 필터 교체 알림', {
+      new Notification('필터노트 필터 교체 알림', {
         body: `교체가 시급하거나 ${effectiveSettings.alertLeadDays}일 이내로 임박한 필터가 ${urgentCount}건 있습니다.`,
       });
     }
@@ -502,7 +502,7 @@ function PureTrackApp() {
         <div className="h-16 px-5 border-b border-slate-200 flex items-center gap-2.5">
           <Droplets className="w-5 h-5 text-sky-600 shrink-0" />
           <span className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap">
-            퓨어트랙
+            필터노트
           </span>
         </div>
 
@@ -560,7 +560,7 @@ function PureTrackApp() {
           <div className="flex items-center gap-2 min-w-0">
             <Droplets className="w-5 h-5 text-sky-600 md:hidden shrink-0" />
             <span className="text-sm font-bold text-slate-900 md:hidden whitespace-nowrap">
-              퓨어트랙
+              필터노트
             </span>
             <span className="text-slate-300 md:hidden" aria-hidden="true">/</span>
             <span className="text-sm font-semibold text-slate-900 truncate">

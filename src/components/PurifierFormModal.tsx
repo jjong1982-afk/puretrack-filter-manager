@@ -26,6 +26,7 @@ export interface PurifierFormValues {
 interface PurifierFormModalProps {
   isOpen: boolean;
   editingPurifier: Purifier | null;
+  defaultCycles?: Record<StageNumber, number>;
   onClose: () => void;
   onSave: (values: PurifierFormValues, existingId?: string) => Promise<void>;
   onDelete?: (purifierId: string) => Promise<void>;
@@ -34,6 +35,7 @@ interface PurifierFormModalProps {
 export function PurifierFormModal({
   isOpen,
   editingPurifier,
+  defaultCycles = DEFAULT_STAGE_CYCLES,
   onClose,
   onSave,
   onDelete,
@@ -42,7 +44,7 @@ export function PurifierFormModal({
   const [name, setName] = useState('');
   const [locationNote, setLocationNote] = useState('');
   const [isActive, setIsActive] = useState(true);
-  const [cycles, setCycles] = useState<Record<StageNumber, number>>({ ...DEFAULT_STAGE_CYCLES });
+  const [cycles, setCycles] = useState<Record<StageNumber, number>>({ ...defaultCycles });
   const [dates, setDates] = useState<Record<StageNumber, string>>({
     1: today,
     2: today,
@@ -78,10 +80,10 @@ export function PurifierFormModal({
       setName('');
       setLocationNote('');
       setIsActive(true);
-      setCycles({ ...DEFAULT_STAGE_CYCLES });
+      setCycles({ ...defaultCycles });
       setDates({ 1: nowIso, 2: nowIso, 3: nowIso, 4: nowIso });
     }
-  }, [isOpen, editingPurifier]);
+  }, [isOpen, editingPurifier, defaultCycles]);
 
   if (!isOpen) return null;
 

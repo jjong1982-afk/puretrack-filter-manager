@@ -245,6 +245,38 @@ function PureTrackApp() {
     urgentCount,
   ]);
 
+  const defaultCycles = useMemo<Record<StageNumber, number>>(() => {
+    if (purifiers.length > 0) {
+      return {
+        1: purifiers[0].stage1CycleMonths,
+        2: purifiers[0].stage2CycleMonths,
+        3: purifiers[0].stage3CycleMonths,
+        4: purifiers[0].stage4CycleMonths,
+      };
+    }
+    return { ...DEFAULT_STAGE_CYCLES };
+  }, [purifiers]);
+
+  const handleBulkUpdateCycles = async (cycles: Record<StageNumber, number>) => {
+    if (!user || purifiers.length === 0) return;
+    const batch = writeBatch(db);
+    for (const p of purifiers) {
+      batch.update(doc(db, 'purifiers', p.id), {
+        stage1CycleMonths: clampInt(cycles[1], SCHEMA_LIMITS.CYCLE_MIN, SCHEMA_LIMITS.CYCLE_MAX),
+        stage2CycleMonths: clampInt(cycles[2], SCHEMA_LIMITS.CYCLE_MIN, SCHEMA_LIMITS.CYCLE_MAX),
+        stage3CycleMonths: clampInt(cycles[3], SCHEMA_LIMITS.CYCLE_MIN, SCHEMA_LIMITS.CYCLE_MAX),
+        stage4CycleMonths: clampInt(cycles[4], SCHEMA_LIMITS.CYCLE_MIN, SCHEMA_LIMITS.CYCLE_MAX),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    try {
+      await batch.commit();
+      showToast(`등록된 정수기 ${purifiers.length}대의 필터 교체 주기를 일괄 변경했습니다.`);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, 'purifiers');
+    }
+  };
+
   const handleSeedInitialPurifiers = async () => {
     if (!user) return;
     const todayIso = getTodayIso();
@@ -256,13 +288,13 @@ function PureTrackApp() {
           name: preset.name,
           locationNote: preset.locationNote,
           isActive: true,
-          stage1CycleMonths: DEFAULT_STAGE_CYCLES[1],
+          stage1CycleMonths: defaultCycles[1],
           stage1LastReplacedAt: todayIso,
-          stage2CycleMonths: DEFAULT_STAGE_CYCLES[2],
+          stage2CycleMonths: defaultCycles[2],
           stage2LastReplacedAt: todayIso,
-          stage3CycleMonths: DEFAULT_STAGE_CYCLES[3],
+          stage3CycleMonths: defaultCycles[3],
           stage3LastReplacedAt: todayIso,
-          stage4CycleMonths: DEFAULT_STAGE_CYCLES[4],
+          stage4CycleMonths: defaultCycles[4],
           stage4LastReplacedAt: todayIso,
         },
         todayIso
@@ -624,6 +656,8 @@ function PureTrackApp() {
               purifiers={purifiers}
               logs={logs}
               settings={effectiveSettings}
+              defaultCycles={defaultCycles}
+              onBulkUpdateCycles={handleBulkUpdateCycles}
               onUpdatePreferences={handleUpdatePreferences}
             />
           )}
@@ -672,6 +706,7 @@ function PureTrackApp() {
       <PurifierFormModal
         isOpen={purifierModalState.isOpen}
         editingPurifier={purifierModalState.editing}
+        defaultCycles={defaultCycles}
         onClose={() => setPurifierModalState((s) => ({ ...s, isOpen: false }))}
         onSave={handleSavePurifier}
         onDelete={handleDeletePurifier}

@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AlertCircle,
   CalendarPlus,
   CheckCircle2,
-  ChevronRight,
   Clock,
   Edit3,
   Plus,
@@ -47,8 +46,6 @@ export function DashboardView({
   onSeedInitialPurifiers,
   onNavigateProcurement,
 }: DashboardViewProps) {
-  const [selectedPurifierId, setSelectedPurifierId] = useState<string | null>(null);
-  const [expandAll, setExpandAll] = useState<boolean>(false);
   const [selectedMonthKey, setSelectedMonthKey] = useState<string | null>(null);
   const [seeding, setSeeding] = useState(false);
 
@@ -100,25 +97,6 @@ export function DashboardView({
     return map;
   }, [purifiers, todayIso, settings.alertLeadDays]);
 
-  // Default selection: pick most urgent purifier, or first purifier
-  useEffect(() => {
-    if (purifiers.length === 0) {
-      setSelectedPurifierId(null);
-      return;
-    }
-    const stillExists = purifiers.some((p) => p.id === selectedPurifierId);
-    if (!stillExists) {
-      const mostUrgentId = urgentStatuses[0]?.purifierId;
-      setSelectedPurifierId(mostUrgentId || purifiers[0].id);
-    }
-  }, [purifiers, selectedPurifierId, urgentStatuses]);
-
-  const displayedPurifiers = useMemo(() => {
-    if (expandAll) return purifiers;
-    const found = purifiers.find((p) => p.id === selectedPurifierId);
-    return found ? [found] : purifiers.slice(0, 1);
-  }, [expandAll, purifiers, selectedPurifierId]);
-
   const maxMonthlyTotal = useMemo(() => {
     return Math.max(1, ...procurement12m.monthlySchedule.map((m) => m.total));
   }, [procurement12m.monthlySchedule]);
@@ -127,9 +105,6 @@ export function DashboardView({
     if (!selectedMonthKey) return null;
     return procurement12m.monthlySchedule.find((m) => m.monthKey === selectedMonthKey) || null;
   }, [procurement12m.monthlySchedule, selectedMonthKey]);
-
-  const totalStock =
-    settings.stockStage1 + settings.stockStage2 + settings.stockStage3 + settings.stockStage4;
 
   const handleSeed = async () => {
     setSeeding(true);
@@ -149,14 +124,13 @@ export function DashboardView({
 
   if (loading) {
     return (
-      <div className="space-y-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-28 bg-white border border-slate-200 rounded-xl animate-pulse" />
+      <div className="space-y-4">
+        <div className="h-14 bg-white border border-slate-200 rounded-xl animate-pulse" />
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="h-44 bg-white border border-slate-200 rounded-xl animate-pulse" />
           ))}
         </div>
-        <div className="h-64 bg-white border border-slate-200 rounded-xl animate-pulse" />
-        <div className="h-80 bg-white border border-slate-200 rounded-xl animate-pulse" />
       </div>
     );
   }
@@ -192,28 +166,26 @@ export function DashboardView({
     );
   }
 
+  const urgentTotal = overdueCount + dueSoonCount;
+
   return (
-    <div className="space-y-6">
-      {/* 1. Clean Non-Wrapping KPI Cards */}
-      <section aria-label="핵심 요약 지표" className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-1">
-          <p className="text-xs font-medium text-slate-500 whitespace-nowrap truncate">
-            관리 정수기
-          </p>
-          <p className="text-2xl sm:text-3xl font-bold font-mono-tabular text-slate-900 whitespace-nowrap">
+    <div className="space-y-5">
+      {/* 1. Ultra-Slim Top Status Bar */}
+      <section
+        aria-label="한눈에 보는 현황판"
+        className="bg-white border border-slate-200 rounded-xl grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100"
+      >
+        <div className="px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-slate-500 whitespace-nowrap">관리 정수기</span>
+          <span className="text-sm font-bold font-mono-tabular text-slate-900 whitespace-nowrap">
             {activePurifiers.length}대
-          </p>
-          <p className="text-xs text-slate-500 font-mono-tabular whitespace-nowrap truncate">
-            필터 {allStatuses.length}개 관리 중
-          </p>
+          </span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-1">
-          <p className="text-xs font-medium text-slate-500 whitespace-nowrap truncate">
-            교체할 필터
-          </p>
-          <p
-            className={`text-2xl sm:text-3xl font-bold font-mono-tabular whitespace-nowrap ${
+        <div className="px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-slate-500 whitespace-nowrap">교체 필요</span>
+          <span
+            className={`text-sm font-bold font-mono-tabular whitespace-nowrap ${
               overdueCount > 0
                 ? 'text-red-600'
                 : dueSoonCount > 0
@@ -221,58 +193,139 @@ export function DashboardView({
                 : 'text-emerald-600'
             }`}
           >
-            {overdueCount + dueSoonCount}건
-          </p>
-          <p className="text-xs text-slate-500 font-mono-tabular whitespace-nowrap truncate">
-            지금 {overdueCount} · 곧 {dueSoonCount}
-          </p>
+            {urgentTotal}건
+          </span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-1">
-          <p className="text-xs font-medium text-slate-500 whitespace-nowrap truncate">
-            {procurement12m.horizonMonths}개월 필요량
-          </p>
-          <p className="text-2xl sm:text-3xl font-bold font-mono-tabular text-slate-900 whitespace-nowrap">
+        <button
+          type="button"
+          onClick={onNavigateProcurement}
+          className="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors text-left"
+        >
+          <span className="text-xs font-medium text-slate-500 whitespace-nowrap">
+            {procurement12m.horizonMonths}개월 필요
+          </span>
+          <span className="text-sm font-bold font-mono-tabular text-slate-900 whitespace-nowrap">
             {procurement12m.totalRequired}개
-          </p>
-          <button
-            type="button"
-            onClick={onNavigateProcurement}
-            className="text-left text-xs font-semibold text-sky-700 hover:underline whitespace-nowrap"
-          >
-            구매 계산 보기 →
-          </button>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onNavigateProcurement}
+          className="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors text-left"
+        >
+          <span className="text-xs font-medium text-slate-500 whitespace-nowrap">추가 구매</span>
+          <span className="text-sm font-bold font-mono-tabular text-sky-700 whitespace-nowrap">
+            {procurement12m.totalToBuy}개 →
+          </span>
+        </button>
+      </section>
+
+      {/* 2. First Primary Section: All Purifiers Filter Cartridges at Once */}
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-slate-900">
+            지점별 필터 상태 ({purifiers.length}곳)
+          </h2>
+          <span className="text-[11px] text-slate-500 whitespace-nowrap">
+            카트리지를 누르면 바로 교체 기록
+          </span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-1">
-          <p className="text-xs font-medium text-slate-500 whitespace-nowrap truncate">
-            추가 구매 필요
-          </p>
-          <p className="text-2xl sm:text-3xl font-bold font-mono-tabular text-sky-700 whitespace-nowrap">
-            {procurement12m.totalToBuy}개
-          </p>
-          <p className="text-xs text-slate-500 font-mono-tabular whitespace-nowrap truncate">
-            재고 {totalStock}개 차감
-          </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          {purifiers.map((purifier) => {
+            const stages = ([1, 2, 3, 4] as StageNumber[]).map(
+              (s) =>
+                (statusesByPurifier.get(purifier.id) || []).find((st) => st.stage === s) ||
+                getAllStageStatuses(
+                  [{ ...purifier, isActive: true }],
+                  todayIso,
+                  settings.alertLeadDays
+                ).find((st) => st.stage === s)!
+            );
+
+            const urgentStages = stages
+              .filter((s) => s && (s.urgency === 'overdue' || s.urgency === 'due_soon'))
+              .map((s) => s.stage);
+            const hasOverdue = stages.some((s) => s && s.urgency === 'overdue');
+            const hasDueSoon = stages.some((s) => s && s.urgency === 'due_soon');
+
+            return (
+              <article
+                key={purifier.id}
+                className={`bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 space-y-2.5 ${
+                  !purifier.isActive ? 'opacity-65' : ''
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <h3 className="text-sm font-bold text-slate-900 truncate">
+                      {purifier.name}
+                    </h3>
+                    {!purifier.isActive ? (
+                      <span className="text-[11px] text-slate-400 whitespace-nowrap">중지</span>
+                    ) : hasOverdue ? (
+                      <span className="text-[11px] font-semibold text-red-600 whitespace-nowrap">
+                        교체 시급
+                      </span>
+                    ) : hasDueSoon ? (
+                      <span className="text-[11px] font-semibold text-amber-700 whitespace-nowrap">
+                        임박
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-semibold text-emerald-700 whitespace-nowrap">
+                        양호
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenReplace(purifier, urgentStages.length > 0 ? urgentStages : [1])
+                      }
+                      className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-md transition-colors min-h-[30px] whitespace-nowrap"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      <span>교체</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenEditPurifier(purifier)}
+                      className="p-1.5 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-md transition-colors min-h-[30px] min-w-[30px] flex items-center justify-center"
+                      aria-label={`${purifier.name} 날짜 및 정보 수정`}
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* 4 compact vertical filter cartridges in 1 row */}
+                <div className="grid grid-cols-4 gap-1.5">
+                  {stages.map((st) => {
+                    if (!st) return null;
+                    return (
+                      <StageGaugeChart
+                        key={st.stage}
+                        status={st}
+                        onReplaceClick={() => onOpenReplace(purifier, [st.stage])}
+                      />
+                    );
+                  })}
+                </div>
+              </article>
+            );
+          })}
         </div>
       </section>
 
-      {/* 2. Traffic-Light Summary Table (All Locations at a Glance) */}
+      {/* 3. Second Section: Traffic-Light Summary Table */}
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">지점별 신호등 한눈에 보기</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              지점을 누르면 아래에서 1~4단계 필터 카트리지를 크게 확인할 수 있습니다.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setExpandAll((v) => !v)}
-            className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors min-h-[36px] whitespace-nowrap"
-          >
-            {expandAll ? '선택 지점만 보기' : `전체 ${purifiers.length}곳 모두 펼치기`}
-          </button>
+        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-slate-900">지점별 신호등 요약표</h2>
+          <span className="text-[11px] text-slate-500">전체 남은 일수 한눈에 비교</span>
         </div>
 
         <div className="divide-y divide-slate-100">
@@ -280,62 +333,41 @@ export function DashboardView({
             const stages = statusesByPurifier.get(purifier.id) || [];
             const pOverdue = stages.filter((s) => s.urgency === 'overdue').length;
             const pDueSoon = stages.filter((s) => s.urgency === 'due_soon').length;
-            const isSelected = !expandAll && selectedPurifierId === purifier.id;
 
             let summaryColor = 'text-emerald-700';
-            let summaryText = '모두 양호';
+            let summaryText = '양호';
             let SummaryIcon = CheckCircle2;
             if (!purifier.isActive) {
               summaryColor = 'text-slate-500';
-              summaryText = '일시 중지';
+              summaryText = '중지';
             } else if (pOverdue > 0) {
               summaryColor = 'text-red-600';
-              summaryText = `지금 교체 ${pOverdue}건`;
+              summaryText = `시급 ${pOverdue}`;
               SummaryIcon = AlertCircle;
             } else if (pDueSoon > 0) {
               summaryColor = 'text-amber-700';
-              summaryText = `곧 교체 ${pDueSoon}건`;
+              summaryText = `임박 ${pDueSoon}`;
               SummaryIcon = Clock;
             }
 
             return (
-              <button
+              <div
                 key={purifier.id}
-                type="button"
-                onClick={() => {
-                  setSelectedPurifierId(purifier.id);
-                  setExpandAll(false);
-                }}
-                className={`w-full text-left px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 transition-colors min-h-[56px] ${
-                  isSelected ? 'bg-sky-50/70' : 'hover:bg-slate-50/80'
-                }`}
+                className="px-4 sm:px-5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/70"
               >
-                <div className="flex items-center justify-between lg:justify-start gap-3 min-w-0 lg:w-64 shrink-0">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-slate-900 truncate">
-                        {purifier.name}
-                      </span>
-                      <span className={`inline-flex items-center gap-1 text-xs font-semibold whitespace-nowrap ${summaryColor}`}>
-                        <SummaryIcon className="w-3.5 h-3.5 shrink-0" />
-                        <span>{summaryText}</span>
-                      </span>
-                    </div>
-                    {purifier.locationNote && (
-                      <p className="text-xs text-slate-500 truncate mt-0.5">
-                        {purifier.locationNote}
-                      </p>
-                    )}
-                  </div>
-                  <ChevronRight
-                    className={`w-4 h-4 lg:hidden shrink-0 ${
-                      isSelected ? 'text-sky-600' : 'text-slate-300'
-                    }`}
-                  />
+                <div className="flex items-center justify-between sm:justify-start gap-2.5 sm:w-52 shrink-0">
+                  <span className="text-sm font-semibold text-slate-900 truncate">
+                    {purifier.name}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1 text-xs font-semibold whitespace-nowrap ${summaryColor}`}
+                  >
+                    <SummaryIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{summaryText}</span>
+                  </span>
                 </div>
 
-                {/* 4-stage quick mini cells */}
-                <div className="grid grid-cols-4 gap-2 flex-1">
+                <div className="grid grid-cols-4 gap-1.5 flex-1">
                   {([1, 2, 3, 4] as StageNumber[]).map((stageNum) => {
                     const st = stages.find((s) => s.stage === stageNum);
                     if (!st) return null;
@@ -354,124 +386,48 @@ export function DashboardView({
                         : `D-${st.daysRemaining}`;
 
                     return (
-                      <div
+                      <button
                         key={stageNum}
-                        className={`px-2 py-1.5 rounded-lg border text-center ${cellBg}`}
+                        type="button"
+                        onClick={() => onOpenReplace(purifier, [stageNum])}
+                        className={`px-2 py-1 rounded-md border text-center transition-opacity hover:opacity-80 ${cellBg}`}
                       >
-                        <p className="text-[11px] font-medium opacity-80 whitespace-nowrap">
-                          {stageNum}단계
-                        </p>
-                        <p className="text-xs font-bold font-mono-tabular whitespace-nowrap">
+                        <span className="text-[10px] opacity-75 mr-1">{stageNum}단</span>
+                        <span className="text-[11px] font-bold font-mono-tabular whitespace-nowrap">
                           {shortD}
-                        </p>
-                      </div>
+                        </span>
+                      </button>
                     );
                   })}
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>
       </section>
 
-      {/* 3. Selected (or Expanded) Purifier Filter Cartridge View */}
-      <section className="space-y-4">
-        {displayedPurifiers.map((purifier) => {
-          const stages = ([1, 2, 3, 4] as StageNumber[]).map(
-            (s) =>
-              (statusesByPurifier.get(purifier.id) || []).find((st) => st.stage === s) ||
-              getAllStageStatuses([{ ...purifier, isActive: true }], todayIso, settings.alertLeadDays).find(
-                (st) => st.stage === s
-              )!
-          );
-          const urgentStages = stages
-            .filter((s) => s && (s.urgency === 'overdue' || s.urgency === 'due_soon'))
-            .map((s) => s.stage);
-
-          return (
-            <article
-              key={purifier.id}
-              className={`bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5 ${
-                !purifier.isActive ? 'opacity-70' : ''
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold text-slate-900 truncate">
-                      {purifier.name} 필터 상태
-                    </h2>
-                    {!purifier.isActive && (
-                      <span className="text-xs text-slate-500">· 일시 중지</span>
-                    )}
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {purifier.locationNote || '설치 위치 메모 없음'} · 실물 필터 안에 남은 기간(%)이 채워져 있습니다
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onOpenReplace(purifier, urgentStages.length > 0 ? urgentStages : [1])
-                    }
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors min-h-[40px] whitespace-nowrap"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>이 지점 교체 기록</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenEditPurifier(purifier)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors min-h-[40px] whitespace-nowrap"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    <span>날짜·정보 수정</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* 4 Vertical Cylindrical Filter Cartridges (Recharts) */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                {stages.map((st) => {
-                  if (!st) return null;
-                  return (
-                    <StageGaugeChart
-                      key={st.stage}
-                      status={st}
-                      onReplaceClick={() => onOpenReplace(purifier, [st.stage])}
-                    />
-                  );
-                })}
-              </div>
-            </article>
-          );
-        })}
-      </section>
-
       {/* 4. Urgent Action List */}
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-slate-900">지금 교체할 필터 알림 목록</h2>
+            <h2 className="text-sm font-bold text-slate-900">지금 교체할 필터 알림 목록</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              기한이 지났거나 {settings.alertLeadDays}일 이내로 다가온 필터를 순서대로 모았습니다.
+              {settings.alertLeadDays}일 이내 임박 또는 기한 초과 항목
             </p>
           </div>
           <button
             type="button"
             onClick={handleExportUrgentIcs}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors min-h-[40px] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors min-h-[36px] whitespace-nowrap shrink-0"
           >
-            <CalendarPlus className="w-4 h-4 text-sky-600" />
+            <CalendarPlus className="w-3.5 h-3.5 text-sky-600" />
             <span>캘린더(.ics) 내보내기</span>
           </button>
         </div>
 
         {urgentStatuses.length === 0 ? (
-          <div className="p-6 flex items-center gap-3 text-sm text-emerald-700">
-            <CheckCircle2 className="w-5 h-5 shrink-0" />
+          <div className="p-5 flex items-center gap-2.5 text-xs sm:text-sm text-emerald-700">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>
               모든 활성 정수기 필터가 양호합니다. ({settings.alertLeadDays}일 이내 교체 예정 없음)
             </span>
@@ -490,9 +446,9 @@ export function DashboardView({
               return (
                 <div
                   key={`${item.purifierId}-${item.stage}`}
-                  className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors"
+                  className="px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50/70 transition-colors"
                 >
-                  <div className="flex items-start sm:items-center gap-3 min-w-0">
+                  <div className="flex items-start sm:items-center gap-2.5 min-w-0">
                     {isOverdue ? (
                       <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5 sm:mt-0" />
                     ) : (
@@ -504,7 +460,7 @@ export function DashboardView({
                           {item.purifierName}
                         </span>
                         <span className="text-slate-300" aria-hidden="true">·</span>
-                        <span className="text-sm font-medium text-slate-700">
+                        <span className="text-xs font-medium text-slate-700">
                           {STAGE_SHORT_NAMES[item.stage]}
                         </span>
                         <span className="text-slate-300" aria-hidden="true">·</span>
@@ -516,8 +472,8 @@ export function DashboardView({
                           {dDayMsg}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-500 font-mono-tabular mt-0.5">
-                        최근 교체 {item.lastReplacedAt} · {formatElapsedKorean(item.elapsedMonths, item.elapsedDays)} · 예정일 {item.nextDueDate}
+                      <p className="text-[11px] text-slate-500 font-mono-tabular mt-0.5">
+                        최근 {item.lastReplacedAt} · {formatElapsedKorean(item.elapsedMonths, item.elapsedDays)} · 예정 {item.nextDueDate}
                       </p>
                     </div>
                   </div>
@@ -526,7 +482,7 @@ export function DashboardView({
                     <button
                       type="button"
                       onClick={() => onOpenReplace(targetPurifier, [item.stage])}
-                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors min-h-[40px] whitespace-nowrap shrink-0 self-start sm:self-center"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors min-h-[36px] whitespace-nowrap shrink-0 self-start sm:self-center"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                       <span>교체 완료</span>
@@ -540,14 +496,14 @@ export function DashboardView({
       </section>
 
       {/* 5. 12-Month Upcoming Schedule Chart */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="text-sm font-bold text-slate-900">
               향후 {procurement12m.horizonMonths}개월 월별 교체 예정 건수
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              막대를 누르면 그 달에 어떤 지점의 몇 단계 필터를 교체해야 하는지 펼쳐집니다.
+              막대를 누르면 그 달의 지점별 교체 목록을 확인할 수 있습니다.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
@@ -567,7 +523,7 @@ export function DashboardView({
         </div>
 
         <div className="overflow-x-auto pb-2">
-          <div className="min-w-[640px] grid grid-cols-13 gap-2 items-end h-44 pt-6 border-b border-slate-200">
+          <div className="min-w-[600px] grid grid-cols-13 gap-2 items-end h-40 pt-5 border-b border-slate-200">
             {procurement12m.monthlySchedule.slice(0, 13).map((m) => {
               const isSelected = selectedMonthKey === m.monthKey;
               const h1 = (m.counts[1] / maxMonthlyTotal) * 100;
@@ -590,7 +546,7 @@ export function DashboardView({
                   <span className="text-[11px] font-mono-tabular font-semibold text-slate-700 mb-1">
                     {m.total > 0 ? m.total : ''}
                   </span>
-                  <div className="w-full max-w-[28px] h-28 flex flex-col-reverse overflow-hidden rounded-t">
+                  <div className="w-full max-w-[26px] h-24 flex flex-col-reverse overflow-hidden rounded-t">
                     {m.counts[1] > 0 && (
                       <div style={{ height: `${h1}%` }} className="bg-sky-500 w-full" />
                     )}
@@ -605,7 +561,7 @@ export function DashboardView({
                     )}
                   </div>
                   <span
-                    className={`mt-2 pb-1 text-[11px] font-mono-tabular ${
+                    className={`mt-1.5 pb-1 text-[11px] font-mono-tabular ${
                       isSelected ? 'text-sky-700 font-bold' : 'text-slate-500'
                     }`}
                   >
